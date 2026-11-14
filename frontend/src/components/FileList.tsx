@@ -1,5 +1,5 @@
 import {
-  FileText,
+  X,
   Loader2,
   Download,
   Trash2,
@@ -47,161 +47,143 @@ export const FileList = ({
     return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   };
 
+  const statusLabel = (doc: ConvertedDocument) => {
+    switch (doc.status) {
+      case 'completed':
+        return <span className="text-ok">Converted</span>;
+      case 'converting':
+        return (
+          <span className="inline-flex items-center gap-1 text-ink-soft">
+            <Loader2 className="w-3 h-3 animate-spin" /> Converting
+          </span>
+        );
+      case 'error':
+        return (
+          <span className="text-err truncate max-w-[160px]" title={doc.error}>
+            {doc.error || 'Failed'}
+          </span>
+        );
+      default:
+        return <span>Waiting</span>;
+    }
+  };
+
+  const iconBtn =
+    'p-1.5 rounded-md text-ink-faint hover:text-ink hover:bg-sunken transition-colors disabled:opacity-40';
+
   return (
-    <div className="flex flex-col h-full bg-slate-900/60 border border-slate-800 rounded-2xl overflow-hidden">
-      {/* Header & Batch Actions */}
-      <div className="p-4 border-b border-slate-800 bg-slate-900/90 flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col h-full rounded-xl border border-line bg-surface overflow-hidden">
+      {/* Header */}
+      <div className="px-4 py-3.5 border-b border-line flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-200">
-            Queue ({documents.length} {documents.length === 1 ? 'file' : 'files'})
+          <h2 className="text-sm font-medium text-ink">
+            Queue <span className="text-ink-faint font-normal">· {documents.length}</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-0.5">
-            {completedCount} converted • {pendingCount} pending
+          <p className="text-[12.5px] text-ink-faint mt-0.5">
+            {completedCount} converted, {pendingCount} waiting
           </p>
         </div>
 
-        <div className="flex items-center space-x-2">
-          {/* Convert All Button */}
+        <div className="flex items-center gap-1.5">
           {pendingCount > 0 && (
             <button
               onClick={onConvertAll}
               disabled={isBatchConverting}
-              className="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:bg-blue-600/50 text-white text-xs font-medium shadow transition flex items-center space-x-1.5"
+              className="inline-flex items-center gap-1.5 rounded-md bg-ink px-3 py-1.5 text-[13px] font-medium text-paper hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {isBatchConverting ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Converting...</span>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Converting
                 </>
               ) : (
-                <>
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  <span>Convert All</span>
-                </>
+                <>Convert all</>
               )}
             </button>
           )}
 
-          {/* Download All as ZIP */}
           {completedCount > 0 && (
             <button
               onClick={onDownloadAllZip}
-              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium shadow transition flex items-center space-x-1.5"
+              className="inline-flex items-center gap-1.5 rounded-md border border-line-strong px-3 py-1.5 text-[13px] text-ink hover:bg-sunken transition-colors"
               title="Download all converted files as a ZIP archive"
             >
               <Archive className="w-3.5 h-3.5" />
-              <span>Download ZIP ({completedCount})</span>
+              ZIP
             </button>
           )}
 
-          {/* Clear All */}
           <button
             onClick={onClearAll}
             disabled={isBatchConverting}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-slate-800 transition"
-            title="Clear Queue"
+            className={iconBtn}
+            title="Clear queue"
+            aria-label="Clear queue"
           >
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* List items */}
-      <div className="divide-y divide-slate-800/60 overflow-y-auto max-h-[480px]">
+      {/* Items */}
+      <ul className="divide-y divide-line overflow-y-auto max-h-[480px]">
         {documents.map((doc) => {
           const isSelected = doc.id === selectedId;
 
           return (
-            <div
+            <li
               key={doc.id}
               onClick={() => onSelect(doc.id)}
-              className={`p-3.5 flex items-center justify-between cursor-pointer transition ${
-                isSelected
-                  ? 'bg-blue-600/15 border-l-4 border-l-blue-500'
-                  : 'hover:bg-slate-800/40 border-l-4 border-l-transparent'
+              className={`relative px-4 py-3 flex items-center justify-between gap-3 cursor-pointer transition-colors ${
+                isSelected ? 'bg-sunken' : 'hover:bg-sunken/50'
               }`}
             >
-              {/* Left Details */}
-              <div className="flex items-center space-x-3 min-w-0 pr-2">
-                <div
-                  className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                    doc.status === 'completed'
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                      : doc.status === 'error'
-                      ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
-                      : 'bg-slate-800 text-slate-300 border border-slate-700'
-                  }`}
-                >
-                  <FileText className="w-4 h-4" />
-                </div>
+              {isSelected && <span className="absolute left-0 inset-y-0 w-0.5 bg-accent" />}
 
-                <div className="min-w-0">
-                  <p className="text-xs sm:text-sm font-medium text-slate-200 truncate">
-                    {doc.name}
-                  </p>
-                  <div className="flex items-center space-x-2 text-[11px] text-slate-400 mt-0.5">
-                    <span>{formatSize(doc.size)}</span>
-
-                    {doc.status === 'completed' && doc.wordCount !== undefined && (
-                      <>
-                        <span>•</span>
-                        <span className="text-emerald-400 font-medium">
-                          {doc.wordCount.toLocaleString()} words
-                        </span>
-                        <span>•</span>
-                        <span>{doc.durationMs}ms</span>
-                      </>
-                    )}
-
-                    {doc.status === 'error' && (
-                      <>
-                        <span>•</span>
-                        <span className="text-rose-400 truncate max-w-[140px]" title={doc.error}>
-                          {doc.error || 'Failed'}
-                        </span>
-                      </>
-                    )}
-                  </div>
+              <div className="min-w-0">
+                <p className="text-sm text-ink truncate">{doc.name}</p>
+                <div className="flex items-center gap-1.5 text-[12px] text-ink-faint mt-0.5 font-mono">
+                  <span>{formatSize(doc.size)}</span>
+                  <span aria-hidden>·</span>
+                  {statusLabel(doc)}
+                  {doc.status === 'completed' && doc.wordCount !== undefined && (
+                    <>
+                      <span aria-hidden>·</span>
+                      <span>{doc.wordCount.toLocaleString()} words</span>
+                    </>
+                  )}
                 </div>
               </div>
 
-              {/* Right Status & Actions */}
-              <div className="flex items-center space-x-2 flex-shrink-0" onClick={(e) => e.stopPropagation()}>
+              <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                 {doc.status === 'pending' && (
                   <button
                     onClick={() => onConvertSingle(doc.id)}
                     disabled={isBatchConverting}
-                    className="p-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 text-xs flex items-center space-x-1"
+                    className={iconBtn}
                     title="Convert this document"
+                    aria-label={`Convert ${doc.name}`}
                   >
-                    <Play className="w-3.5 h-3.5 fill-current" />
+                    <Play className="w-3.5 h-3.5" />
                   </button>
                 )}
 
-                {doc.status === 'converting' && (
-                  <div className="flex items-center space-x-1 px-2 py-1 rounded bg-blue-500/10 text-blue-400 text-xs">
-                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span className="hidden sm:inline">Processing</span>
-                  </div>
-                )}
-
                 {doc.status === 'completed' && (
-                  <>
-                    <button
-                      onClick={() => onDownloadSingle(doc)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-blue-400 hover:bg-slate-800 transition"
-                      title="Download Markdown (.md)"
-                    >
-                      <Download className="w-4 h-4" />
-                    </button>
-                  </>
+                  <button
+                    onClick={() => onDownloadSingle(doc)}
+                    className={iconBtn}
+                    title="Download Markdown (.md)"
+                    aria-label={`Download ${doc.name} as Markdown`}
+                  >
+                    <Download className="w-4 h-4" />
+                  </button>
                 )}
 
                 {doc.status === 'error' && (
                   <button
                     onClick={() => onConvertSingle(doc.id)}
-                    className="p-1.5 rounded-lg text-rose-400 hover:bg-rose-500/10 transition"
+                    className={iconBtn}
                     title="Retry conversion"
+                    aria-label={`Retry ${doc.name}`}
                   >
                     <RefreshCw className="w-4 h-4" />
                   </button>
@@ -210,16 +192,17 @@ export const FileList = ({
                 <button
                   onClick={() => onRemove(doc.id)}
                   disabled={doc.status === 'converting'}
-                  className="p-1.5 rounded-lg text-slate-500 hover:text-slate-300 hover:bg-slate-800 transition"
+                  className={iconBtn}
                   title="Remove from queue"
+                  aria-label={`Remove ${doc.name}`}
                 >
-                  <Trash2 className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
-            </div>
+            </li>
           );
         })}
-      </div>
+      </ul>
     </div>
   );
 };

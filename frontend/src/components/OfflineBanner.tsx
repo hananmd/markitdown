@@ -8,11 +8,9 @@ export const OfflineBanner = ({ isOnline }: OfflineBannerProps) => {
   if (isOnline) return null;
 
   return (
-    <div className="bg-amber-500/10 border-b border-amber-500/20 text-amber-300 px-4 py-2.5 text-xs sm:text-sm flex items-center justify-center space-x-2">
-      <WifiOff className="w-4 h-4 flex-shrink-0" />
-      <span>
-        <strong>Offline Mode:</strong> You can view existing converted documents. Backend connection is needed to convert new PDF files.
-      </span>
+    <div className="border-b border-line bg-mark/50 px-4 py-2 text-[13px] text-ink flex items-center justify-center gap-2">
+      <WifiOff className="w-3.5 h-3.5 shrink-0" />
+      <span>You’re offline. Converted files are still readable; new conversions need a connection.</span>
     </div>
   );
 };

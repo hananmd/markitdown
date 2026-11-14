@@ -5,6 +5,7 @@ import { FileList } from './components/FileList';
 import { MarkdownPreview } from './components/MarkdownPreview';
 import { OfflineBanner } from './components/OfflineBanner';
 import { HelpModal } from './components/HelpModal';
+import { StudyPrompts } from './components/StudyPrompts';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { useNetworkStatus } from './hooks/useNetworkStatus';
 import type { ConvertedDocument } from './types';
@@ -14,7 +15,7 @@ import {
   downloadZipArchive,
   downloadTextFile,
 } from './services/api';
-import { Sparkles, Check, Cpu, Zap, Shield, Smartphone } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 export function App() {
   const [documents, setDocuments] = useState<ConvertedDocument[]>([]);
@@ -68,11 +69,10 @@ export function App() {
     showToast(`Added ${newDocs.length} ${newDocs.length === 1 ? 'file' : 'files'} to queue.`);
   };
 
-  // Convert a single document
-  const handleConvertSingle = useCallback(async (id: string) => {
-    const docToConvert = documents.find((d) => d.id === id);
-    if (!docToConvert) return;
-
+  // Convert a document. Takes the document itself (not an id) so callers can convert
+  // a document that was only just added and isn't in this render's `documents` yet.
+  const convertDocument = useCallback(async (docToConvert: ConvertedDocument) => {
+    const id = docToConvert.id;
     setDocuments((prev) =>
       prev.map((d) => (d.id === id ? { ...d, status: 'converting', error: undefined } : d))
     );
@@ -113,7 +113,15 @@ export function App() {
       );
       showToast(`Error converting '${docToConvert.name}': ${errMsg}`);
     }
-  }, [documents]);
+  }, []);
+
+  const handleConvertSingle = useCallback(
+    (id: string) => {
+      const doc = documents.find((d) => d.id === id);
+      return doc ? convertDocument(doc) : Promise.resolve();
+    },
+    [documents, convertDocument]
+  );
 
   // Convert all pending documents
   const handleConvertAll = async () => {
@@ -123,7 +131,7 @@ export function App() {
     setIsBatchConverting(true);
 
     for (const doc of pendingDocs) {
-      await handleConvertSingle(doc.id);
+      await convertDocument(doc);
     }
 
     setIsBatchConverting(false);
@@ -151,10 +159,8 @@ export function App() {
       setDocuments((prev) => [sampleDoc, ...prev]);
       setSelectedId(sampleDoc.id);
 
-      // Auto-trigger conversion for delight
-      setTimeout(() => {
-        handleConvertSingle(sampleDoc.id);
-      }, 100);
+      // Convert straight away
+      convertDocument(sampleDoc);
     } catch (err) {
       console.error('Failed to load sample PDF', err);
       showToast('Could not load sample PDF.');
@@ -207,9 +213,10 @@ export function App() {
   };
 
   const selectedDocument = documents.find((d) => d.id === selectedId) || null;
+  const convertedDocuments = documents.filter((d) => d.status === 'completed' && d.markdownContent);
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white">
+    <div className="min-h-screen bg-paper text-ink flex flex-col">
       <Navbar
         isInstallable={isInstallable}
         isInstalled={isInstalled}
@@ -221,37 +228,47 @@ export function App() {
 
       <OfflineBanner isOnline={isOnline} />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex flex-col space-y-6">
-        {/* Hero Section */}
-        <section className="text-center py-2 sm:py-4">
-          <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-medium mb-3">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Powered by Microsoft MarkItDown Engine</span>
+      <main className="flex-1 w-full max-w-6xl mx-auto px-5 sm:px-8 pb-20">
+        {/* Hero */}
+        <section className="pt-12 sm:pt-20 pb-10 sm:pb-12 grid gap-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8">
+            <p className="eyebrow">PDF → Markdown for students</p>
+            <h1 className="mt-4 font-serif text-[2.6rem] leading-[1.05] sm:text-6xl tracking-[-0.02em] text-ink">
+              Turn heavy PDFs into notes your AI can <span className="marked">actually read</span>.
+            </h1>
           </div>
-          <h1 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white">
-            Convert PDFs to Clean{' '}
-            <span className="bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent">
-              Markdown
-            </span>
-          </h1>
-          <p className="mt-2 text-xs sm:text-base text-slate-400 max-w-2xl mx-auto">
-            Lightweight, installable Progressive Web Application. Fast batch processing, in-memory privacy, and instant formatted previews.
+          <p className="lg:col-span-4 text-[15px] leading-relaxed text-ink-soft lg:pb-2">
+            Convert lecture slides, papers and textbooks into clean Markdown that keeps the structure
+            and costs fewer tokens. Then learn from it with ready-made study prompts.
           </p>
         </section>
 
-        {/* Dropzone Area */}
+        {/* Upload */}
         <section>
           <Dropzone
             onFilesSelected={handleFilesSelected}
             onLoadSample={handleLoadSample}
             isConverting={isBatchConverting}
           />
+          {documents.length === 0 && (
+            <dl className="mt-6 grid grid-cols-1 sm:grid-cols-3 gap-y-4 text-[13px]">
+              {[
+                ['Private', 'Converted in memory, never stored.'],
+                ['Batch-ready', 'Queue many files, download one ZIP.'],
+                ['Installable', 'Works as an app, even offline.'],
+              ].map(([t, d]) => (
+                <div key={t} className="flex gap-2 sm:justify-center">
+                  <dt className="font-medium text-ink">{t}</dt>
+                  <dd className="text-ink-faint">{d}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
         </section>
 
-        {/* Workspace: File List + Markdown Preview */}
+        {/* Workspace */}
         {documents.length > 0 && (
-          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Queue (4 cols) */}
+          <section className="mt-8 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-5 w-full">
               <FileList
                 documents={documents}
@@ -266,92 +283,43 @@ export function App() {
                 isBatchConverting={isBatchConverting}
               />
             </div>
-
-            {/* Right Preview (7 cols) */}
             <div className="lg:col-span-7 w-full h-[600px]">
-              <MarkdownPreview
-                document={selectedDocument}
-                onDownload={handleDownloadSingle}
-              />
+              <MarkdownPreview document={selectedDocument} onDownload={handleDownloadSingle} />
             </div>
           </section>
         )}
 
-        {/* Features Grid (Shown when queue is empty or below) */}
-        {documents.length === 0 && (
-          <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-4">
-            <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80">
-              <div className="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center mb-3">
-                <Cpu className="w-5 h-5" />
-              </div>
-              <h4 className="text-sm font-semibold text-slate-200">Microsoft MarkItDown</h4>
-              <p className="text-xs text-slate-400 mt-1">
-                Preserves document semantics, headings, tables, bullet points, and code formatting.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80">
-              <div className="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center mb-3">
-                <Zap className="w-5 h-5" />
-              </div>
-              <h4 className="text-sm font-semibold text-slate-200">Batch Processing</h4>
-              <p className="text-xs text-slate-400 mt-1">
-                Queue multiple documents at once and export all converted Markdown files in a ZIP archive.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80">
-              <div className="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center mb-3">
-                <Shield className="w-5 h-5" />
-              </div>
-              <h4 className="text-sm font-semibold text-slate-200">100% Private</h4>
-              <p className="text-xs text-slate-400 mt-1">
-                Zero document retention. All conversions run in-memory with strict input validation.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800/80">
-              <div className="w-9 h-9 rounded-xl bg-purple-500/10 text-purple-400 flex items-center justify-center mb-3">
-                <Smartphone className="w-5 h-5" />
-              </div>
-              <h4 className="text-sm font-semibold text-slate-200">Installable PWA</h4>
-              <p className="text-xs text-slate-400 mt-1">
-                Install as a standalone app across Android, iOS, Windows, and macOS with service worker caching.
-              </p>
-            </div>
-          </section>
-        )}
+        {/* Study prompts */}
+        <StudyPrompts
+          documents={convertedDocuments}
+          preferredId={selectedId}
+          onNotify={showToast}
+        />
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-slate-900 bg-slate-950 py-6 text-center text-xs text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p>MarkItDown PWA • Powered by Microsoft MarkItDown & FastAPI</p>
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => setIsHelpOpen(true)}
-              className="hover:text-slate-300 transition"
-            >
-              Docs & Help
-            </button>
-            <span>•</span>
-            <span className="text-emerald-400/80 flex items-center space-x-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block" />
-              <span>Offline Ready</span>
-            </span>
-          </div>
+      <footer className="border-t border-line">
+        <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-faint">
+          <p>
+            <span className="font-serif text-ink">MarkItDown</span> · built on Microsoft MarkItDown
+            and FastAPI
+          </p>
+          <button onClick={() => setIsHelpOpen(true)} className="hover:text-ink transition-colors">
+            About &amp; install
+          </button>
         </div>
       </footer>
 
-      {/* Toast Notification */}
+      {/* Toast */}
       {toastMessage && (
-        <div className="fixed bottom-5 right-5 z-50 flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-100 text-xs sm:text-sm shadow-xl animate-fade-in">
-          <Check className="w-4 h-4 text-emerald-400 flex-shrink-0" />
+        <div
+          role="status"
+          className="fixed bottom-5 left-1/2 -translate-x-1/2 sm:left-auto sm:right-5 sm:translate-x-0 z-50 flex items-center gap-2 rounded-lg bg-ink px-4 py-2.5 text-[13px] text-paper shadow-lg animate-fade-up max-w-[calc(100vw-2.5rem)]"
+        >
+          <Check className="w-4 h-4 shrink-0" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Help Modal */}
       <HelpModal isOpen={isHelpOpen} onClose={() => setIsHelpOpen(false)} />
     </div>
   );

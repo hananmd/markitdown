@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import type { DragEvent, ChangeEvent } from 'react';
-import { UploadCloud, FileUp, Sparkles, AlertCircle } from 'lucide-react';
+import { ArrowUp, AlertCircle } from 'lucide-react';
 
 interface DropzoneProps {
   onFilesSelected: (files: File[]) => void;
@@ -79,76 +79,83 @@ export const Dropzone = ({
   };
 
   return (
-    <div className="w-full">
-      <div
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-        onDrop={handleDrop}
-        onClick={() => fileInputRef.current?.click()}
-        className={`relative group cursor-pointer rounded-2xl border-2 border-dashed transition-all duration-200 p-8 sm:p-10 text-center ${
-          isDragOver
-            ? 'border-blue-500 bg-blue-500/10 scale-[1.01]'
-            : 'border-slate-800 hover:border-slate-700 bg-slate-900/50 hover:bg-slate-900/80'
-        }`}
-      >
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".pdf,application/pdf"
-          multiple
-          onChange={handleFileInputChange}
-          className="hidden"
-          disabled={isConverting}
-        />
+    <div
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+      onClick={() => fileInputRef.current?.click()}
+      role="button"
+      tabIndex={0}
+      aria-label="Upload PDF files"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInputRef.current?.click();
+        }
+      }}
+      className={`relative cursor-pointer rounded-xl border border-dashed transition-colors duration-200 px-6 py-12 sm:py-16 text-center ${
+        isDragOver
+          ? 'border-accent bg-accent-soft'
+          : 'border-line-strong bg-surface hover:bg-sunken/50'
+      }`}
+    >
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf,application/pdf"
+        multiple
+        onChange={handleFileInputChange}
+        className="hidden"
+        disabled={isConverting}
+      />
 
-        <div className="flex flex-col items-center justify-center space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-blue-600/10 border border-blue-500/20 text-blue-400 flex items-center justify-center group-hover:scale-110 group-hover:bg-blue-600/20 transition duration-300">
-            <UploadCloud className="w-8 h-8" />
-          </div>
-
-          <div>
-            <h3 className="text-base sm:text-lg font-semibold text-slate-100">
-              Drag & Drop PDF documents here
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
-              Supports single or multiple PDF uploads • Up to 50MB per file
-            </p>
-          </div>
-
-          <div className="flex items-center space-x-3 pt-2">
-            <button
-              type="button"
-              className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium shadow-md shadow-blue-600/20 transition flex items-center space-x-2"
-              onClick={(e) => {
-                e.stopPropagation();
-                fileInputRef.current?.click();
-              }}
-            >
-              <FileUp className="w-4 h-4" />
-              <span>Browse Files</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onLoadSample();
-              }}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium border border-slate-700/60 transition flex items-center space-x-1.5"
-            >
-              <Sparkles className="w-4 h-4 text-amber-400" />
-              <span>Try Sample PDF</span>
-            </button>
-          </div>
+      <div className="flex flex-col items-center">
+        <div
+          className={`flex h-11 w-11 items-center justify-center rounded-full border transition-colors ${
+            isDragOver ? 'border-accent text-accent' : 'border-line-strong text-ink-soft'
+          }`}
+        >
+          <ArrowUp className="h-5 w-5" strokeWidth={1.75} />
         </div>
 
-        {errorMessage && (
-          <div className="mt-4 inline-flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs animate-shake">
-            <AlertCircle className="w-4 h-4 flex-shrink-0" />
-            <span>{errorMessage}</span>
-          </div>
-        )}
+        <h3 className="mt-5 font-serif text-2xl sm:text-[1.75rem] tracking-tight text-ink">
+          {isDragOver ? 'Release to add your PDFs' : 'Drop your PDFs here'}
+        </h3>
+        <p className="mt-2 text-sm text-ink-faint">
+          One file or a whole stack, up to 50 MB each. Nothing is stored.
+        </p>
+
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <button
+            type="button"
+            className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper hover:opacity-90 transition-opacity"
+            onClick={(e) => {
+              e.stopPropagation();
+              fileInputRef.current?.click();
+            }}
+          >
+            Choose files
+          </button>
+
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onLoadSample();
+            }}
+            className="rounded-lg px-4 py-2 text-sm text-ink-soft hover:text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink transition-colors"
+          >
+            or try a sample PDF
+          </button>
+        </div>
       </div>
+
+      {errorMessage && (
+        <div className="mt-6 inline-flex items-center gap-2 rounded-md bg-err-soft px-3 py-1.5 text-[13px] text-err">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <span>{errorMessage}</span>
+        </div>
+      )}
     </div>
   );
 };

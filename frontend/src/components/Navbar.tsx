@@ -1,4 +1,4 @@
-import { FileText, Download, CheckCircle2, HelpCircle } from 'lucide-react';
+import { Download, Check } from 'lucide-react';
 
 interface NavbarProps {
   isInstallable: boolean;
@@ -17,74 +17,55 @@ export const Navbar = ({
   apiConnected,
   onOpenHelp,
 }: NavbarProps) => {
+  const status = !isOnline
+    ? { label: 'Offline', dot: 'bg-[#c9952b]' }
+    : apiConnected
+    ? { label: 'Ready', dot: 'bg-ok' }
+    : { label: 'Connecting', dot: 'bg-ink-faint animate-pulse' };
+
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-800 bg-slate-950/80 backdrop-blur-md">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        
-        {/* Brand */}
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-blue-500/20">
-            <FileText className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <span className="font-bold text-lg text-white tracking-tight">MarkItDown</span>
-              <span className="text-[10px] uppercase font-semibold px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-400 border border-blue-500/20">
-                PWA
-              </span>
-            </div>
-            <p className="text-xs text-slate-400 hidden sm:block">
-              PDF to Clean Markdown Converter
-            </p>
-          </div>
-        </div>
+    <header className="sticky top-0 z-40 w-full border-b border-line bg-paper/85 backdrop-blur-md">
+      <div className="max-w-6xl mx-auto px-5 sm:px-8 h-14 flex items-center justify-between">
+        {/* Wordmark */}
+        <a href="/" className="flex items-baseline gap-2 group" aria-label="MarkItDown home">
+          <span className="font-serif text-[1.35rem] font-semibold tracking-tight text-ink">
+            MarkItDown
+          </span>
+          <span className="hidden sm:inline font-mono text-[11px] text-ink-faint">
+            pdf → md
+          </span>
+        </a>
 
-        {/* Right Actions */}
-        <div className="flex items-center space-x-2 sm:space-x-3">
-          {/* Status Indicators */}
-          <div className="hidden md:flex items-center space-x-2 px-3 py-1 rounded-full bg-slate-900 border border-slate-800 text-xs">
-            <span
-              className={`w-2 h-2 rounded-full ${
-                !isOnline
-                  ? 'bg-amber-400'
-                  : apiConnected
-                  ? 'bg-emerald-400 animate-pulse'
-                  : 'bg-rose-400'
-              }`}
-            />
-            <span className="text-slate-300">
-              {!isOnline ? 'Offline' : apiConnected ? 'Engine Ready' : 'Connecting...'}
-            </span>
-          </div>
+        <nav className="flex items-center gap-1 sm:gap-2 text-sm">
+          <span className="hidden md:flex items-center gap-2 px-3 text-[13px] text-ink-faint">
+            <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
+            {status.label}
+          </span>
 
-          {/* Help Button */}
           <button
             onClick={onOpenHelp}
-            className="p-2 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 transition"
-            title="About & Help"
-            aria-label="About & Help"
+            className="px-3 py-1.5 rounded-md text-ink-soft hover:text-ink hover:bg-sunken transition-colors"
           >
-            <HelpCircle className="w-5 h-5" />
+            About
           </button>
 
-          {/* Install PWA Button */}
           {isInstallable && (
             <button
               onClick={onInstall}
-              className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white text-xs sm:text-sm font-medium shadow-md shadow-blue-500/25 transition active:scale-95"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-line-strong text-ink hover:bg-sunken transition-colors"
             >
-              <Download className="w-4 h-4" />
-              <span>Install App</span>
+              <Download className="w-3.5 h-3.5" />
+              Install
             </button>
           )}
 
           {isInstalled && (
-            <div className="hidden sm:flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs">
-              <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>Installed</span>
-            </div>
+            <span className="hidden sm:inline-flex items-center gap-1.5 px-3 text-[13px] text-ok">
+              <Check className="w-3.5 h-3.5" />
+              Installed
+            </span>
           )}
-        </div>
+        </nav>
       </div>
     </header>
   );

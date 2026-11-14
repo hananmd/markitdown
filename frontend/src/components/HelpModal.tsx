@@ -1,75 +1,97 @@
-import { X, ShieldCheck, Zap, Download, Layers } from 'lucide-react';
+import { useEffect } from 'react';
+import { X } from 'lucide-react';
 
 interface HelpModalProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
+const POINTS = [
+  {
+    title: 'Private by design',
+    body: 'PDFs are converted in memory and discarded. Nothing is written to disk or kept.',
+  },
+  {
+    title: 'Built for studying',
+    body: 'Markdown is compact plain text, so AI assistants can read more of your material at once.',
+  },
+  {
+    title: 'Works like an app',
+    body: 'Install it to your home screen or dock. Converted files stay readable offline.',
+  },
+];
+
 export const HelpModal = ({ isOpen, onClose }: HelpModalProps) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/40 backdrop-blur-[2px] animate-fade-up"
+      onClick={onClose}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="about-title"
+        onClick={(e) => e.stopPropagation()}
+        className="relative w-full max-w-lg rounded-xl border border-line bg-surface p-7 shadow-[0_20px_60px_-20px_rgba(0,0,0,0.35)]"
+      >
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+          className="absolute top-4 right-4 p-1.5 rounded-md text-ink-faint hover:text-ink hover:bg-sunken transition-colors"
           aria-label="Close"
         >
-          <X className="w-5 h-5" />
+          <X className="w-4 h-4" />
         </button>
 
-        <div className="flex items-center space-x-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-blue-600/20 border border-blue-500/30 text-blue-400 flex items-center justify-center">
-            <Layers className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-bold text-slate-100">About MarkItDown PWA</h3>
-            <p className="text-xs text-slate-400">Powered by Microsoft MarkItDown</p>
-          </div>
+        <p className="eyebrow">About</p>
+        <h3 id="about-title" className="mt-2 font-serif text-2xl tracking-tight text-ink">
+          MarkItDown
+        </h3>
+        <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+          Turns PDFs into clean, GitHub-flavoured Markdown using Microsoft’s MarkItDown engine, so you
+          can read, search and study them with any AI assistant.
+        </p>
+
+        <dl className="mt-6 divide-y divide-line border-y border-line">
+          {POINTS.map((p) => (
+            <div key={p.title} className="py-3.5 grid grid-cols-3 gap-4">
+              <dt className="text-sm font-medium text-ink">{p.title}</dt>
+              <dd className="col-span-2 text-[13px] leading-relaxed text-ink-soft">{p.body}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="mt-6">
+          <h4 className="text-sm font-medium text-ink">Installing the app</h4>
+          <ul className="mt-2 space-y-1.5 text-[13px] text-ink-soft">
+            <li>
+              <span className="text-ink">Chrome / Edge:</span> use Install in the top bar, or the
+              install icon in the address bar.
+            </li>
+            <li>
+              <span className="text-ink">Android:</span> browser menu (⋮) → Add to Home screen.
+            </li>
+            <li>
+              <span className="text-ink">iPhone / iPad:</span> Safari Share button → Add to Home
+              Screen.
+            </li>
+          </ul>
         </div>
 
-        <div className="space-y-4 text-xs sm:text-sm text-slate-300">
-          <p>
-            <strong>MarkItDown PWA</strong> is an open, installable Progressive Web Application designed to turn complex PDF files into clean, readable, GitHub-flavored Markdown (.md) documents.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <Zap className="w-5 h-5 text-amber-400 mb-2" />
-              <h4 className="font-semibold text-slate-200">Fast & Batch</h4>
-              <p className="text-[11px] text-slate-400 mt-1">Convert single documents or dozens in batch, with instant ZIP download.</p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <ShieldCheck className="w-5 h-5 text-emerald-400 mb-2" />
-              <h4 className="font-semibold text-slate-200">100% Private</h4>
-              <p className="text-[11px] text-slate-400 mt-1">PDFs are processed in-memory. Zero document data is retained on disk.</p>
-            </div>
-
-            <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800/80">
-              <Download className="w-5 h-5 text-blue-400 mb-2" />
-              <h4 className="font-semibold text-slate-200">Installable PWA</h4>
-              <p className="text-[11px] text-slate-400 mt-1">Install to your home screen or desktop dock for an app-like experience.</p>
-            </div>
-          </div>
-
-          <div className="pt-2">
-            <h4 className="font-semibold text-slate-200 mb-1">How to Install as App:</h4>
-            <ul className="list-disc pl-5 space-y-1 text-slate-400 text-xs">
-              <li><strong>Chrome / Edge:</strong> Click the "Install App" button in the top bar or the install icon in your address bar.</li>
-              <li><strong>Android:</strong> Tap the prompt banner or the browser menu (⋮) → "Add to Home screen".</li>
-              <li><strong>iOS (Safari):</strong> Tap the Share button (⎋) → "Add to Home Screen".</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="mt-6 flex justify-end">
+        <div className="mt-7 flex justify-end">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium transition"
+            className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-paper hover:opacity-90 transition-opacity"
           >
-            Got it
+            Done
           </button>
         </div>
       </div>
