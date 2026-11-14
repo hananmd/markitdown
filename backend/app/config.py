@@ -22,11 +22,17 @@ ALLOWED_MIME_TYPES = {
 }
 
 # CORS Configuration
-CORS_ORIGINS: List[str] = [
-    origin.strip()
-    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://localhost:8000,http://127.0.0.1:5173,http://127.0.0.1:8000").split(",")
-    if origin.strip()
-]
+# On Render, the app serves frontend + API from the same origin, so CORS is only needed
+# for local dev. Setting CORS_ORIGINS="*" via env var on Render keeps things open.
+_cors_env = os.getenv("CORS_ORIGINS", "")
+if _cors_env.strip() == "*":
+    CORS_ORIGINS: List[str] = ["*"]
+else:
+    CORS_ORIGINS: List[str] = [
+        origin.strip()
+        for origin in (_cors_env or "http://localhost:5173,http://localhost:8000,http://127.0.0.1:5173,http://127.0.0.1:8000").split(",")
+        if origin.strip()
+    ]
 
 # App Metadata
 APP_NAME = "MarkItDown PWA"

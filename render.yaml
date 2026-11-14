@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: markitdown-pwa
+    runtime: docker
+    plan: free
+    # Render auto-sets PORT; our Docker CMD uses ${PORT:-8000}
+    healthCheckPath: /api/health
+    envVars:
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: MAX_FILE_SIZE_MB
+        value: "50"
+      - key: MAX_BATCH_FILES
+        value: "20"
