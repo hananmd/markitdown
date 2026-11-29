@@ -1,4 +1,5 @@
 import { Download, Check } from 'lucide-react';
+import type { HealthInfo } from '../types';
 
 interface NavbarProps {
   isInstallable: boolean;
@@ -6,6 +7,7 @@ interface NavbarProps {
   onInstall: () => void;
   isOnline: boolean;
   apiConnected: boolean;
+  healthInfo?: HealthInfo | null;
   onOpenHelp: () => void;
 }
 
@@ -15,6 +17,7 @@ export const Navbar = ({
   onInstall,
   isOnline,
   apiConnected,
+  healthInfo,
   onOpenHelp,
 }: NavbarProps) => {
   const status = !isOnline
@@ -22,6 +25,15 @@ export const Navbar = ({
     : apiConnected
     ? { label: 'Ready', dot: 'bg-ok' }
     : { label: 'Connecting', dot: 'bg-ink-faint animate-pulse' };
+
+  const engineBadge =
+    isOnline && apiConnected && healthInfo
+      ? healthInfo.ocr_enabled
+        ? `Docling + OCR (${(healthInfo.ocr_languages || []).join('·').toUpperCase()})`
+        : healthInfo.pdf_engine === 'docling'
+        ? 'Docling'
+        : 'MarkItDown'
+      : null;
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-line bg-paper/85 backdrop-blur-md">
@@ -39,7 +51,15 @@ export const Navbar = ({
         <nav className="flex items-center gap-1 sm:gap-2 text-sm">
           <span className="hidden md:flex items-center gap-2 px-3 text-[13px] text-ink-faint">
             <span className={`h-1.5 w-1.5 rounded-full ${status.dot}`} />
-            {status.label}
+            <span>{status.label}</span>
+            {engineBadge && (
+              <>
+                <span aria-hidden>·</span>
+                <span className="font-mono text-[11.5px]" title={healthInfo?.engine}>
+                  {engineBadge}
+                </span>
+              </>
+            )}
           </span>
 
           <button

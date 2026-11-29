@@ -7,7 +7,7 @@
 [![PWA](https://img.shields.io/badge/PWA-Installable-purple.svg)](https://web.dev/progressive-web-apps/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-A lightweight, installable **Progressive Web Application (PWA)** that allows users to upload PDF documents and convert them into clean, readable Markdown (`.md`) files using Microsoft's open-source [MarkItDown](https://github.com/microsoft/markitdown) library.
+A lightweight, installable **Progressive Web Application (PWA)** that converts digital and scanned PDF documents (including **English, Tamil, and Sinhala**) into clean, AI-ready Markdown (`.md`) files using [Docling](https://github.com/docling-project/docling), [Tesseract OCR](https://github.com/tesseract-ocr/tesseract), and Microsoft's [MarkItDown](https://github.com/microsoft/markitdown).
 
 The application makes document conversion simple, fast, private, and accessible across desktop and mobile devices.
 
@@ -15,7 +15,8 @@ The application makes document conversion simple, fast, private, and accessible 
 
 ## 🌟 Key Features
 
-- **Microsoft MarkItDown Integration:** Leverages Microsoft's open-source conversion engine to intelligently convert PDF text, headers, lists, code snippets, and tables into clean Markdown.
+- **Docling + Tesseract OCR for PDFs:** [Docling](https://github.com/docling-project/docling) runs layout analysis and table-structure recognition, and calls Tesseract to OCR scanned pages in **English, Tamil and Sinhala**.
+- **Automatic MarkItDown Fallback & Lite Target:** [Microsoft MarkItDown](https://github.com/microsoft/markitdown) is the automatic PDF fallback when Docling is not installed or fails on a document, and powers the slim `lite` container target (`~174 MB` peak RSS) for low-memory hosts.
 - **Progressive Web App (PWA):** Fully installable on Windows, macOS, Android, and iOS. Includes Web App Manifest, app shell caching via Service Worker (`sw.js`), and offline resilience.
 - **Batch Processing & ZIP Export:** Upload single or multiple PDF documents concurrently. Download individual `.md` files or export all converted files in an organized `.zip` bundle with a conversion manifest.
 - **Interactive Markdown Preview:** Toggle between **Rendered HTML** (sanitized with DOMPurify), **Raw Markdown** (code editor view), and **Split View** (side-by-side).
@@ -46,7 +47,9 @@ flowchart TD
     subgraph Backend["Backend (FastAPI + Python 3.12)"]
         Router["FastAPI REST API (/api)"]
         Security["Security Validator (Magic Bytes, Size, Sanitization)"]
-        Engine["DocumentConverter (Microsoft MarkItDown)"]
+        Engine["DocumentConverter (engine router)"]
+        Docling["Docling + Tesseract OCR (PDF primary)"]
+        MID["Microsoft MarkItDown (PDF fallback / lite)"]
         ZipHelper["ZIP Archive Builder"]
         StaticServer["Static SPA File Server"]
     end
@@ -57,6 +60,8 @@ flowchart TD
     UI -->|POST /api/convert or /batch| Router
     Router --> Security
     Security --> Engine
+    Engine --> Docling
+    Engine --> MID
     Engine -->|Extracted Markdown| Router
     Router -->|JSON with Content & Metrics| UI
     UI --> Preview
@@ -80,15 +85,19 @@ markitdown_self_project/
 │   │   │   └── routes.py        # REST API endpoints (/convert, /batch, /sample, /export/zip)
 │   │   ├── services/
 │   │   │   ├── __init__.py
-│   │   │   └── converter.py     # Microsoft MarkItDown service wrapper
+│   │   │   └── converter.py     # PDF engine router: Docling + Tesseract primary, MarkItDown fallback
 │   │   ├── utils/
 │   │   │   ├── __init__.py
 │   │   │   ├── security.py      # Magic bytes check & filename sanitization
 │   │   │   └── zip_helper.py    # In-memory batch ZIP archiver
 │   │   └── static/              # Compiled PWA assets served in production
+│   ├── scripts/
+│   │   └── benchmark.py         # Conversion time & peak memory per engine
 │   └── tests/
 │       ├── __init__.py
+│       ├── fixtures/            # Scanned (image-only) PDFs + generator script
 │       ├── test_converter.py    # Unit tests for converter & security logic
+│       ├── test_ocr.py          # Docling, OCR (eng/tam/sin) and fallback tests
 │       └── test_api.py          # Integration tests for FastAPI endpoints & static SPA
 ├── frontend/
 │   ├── public/
@@ -118,7 +127,8 @@ markitdown_self_project/
 │   └── vite.config.ts           # Vite build config targeting backend static folder
 ├── Dockerfile                   # Multi-stage production container build
 ├── docker-compose.yml           # Compose orchestration
-├── requirements.txt             # Python dependencies
+├── requirements.txt             # Core Python dependencies
+├── requirements-ocr.txt         # Docling (PyTorch) for PDF layout + OCR
 ├── .env.example                 # Environment variables reference
 └── README.md
 ```
@@ -142,6 +152,7 @@ Build the frontend once, and FastAPI will host both the backend API and the PWA 
    ```bash
    pip install -r requirements.txt
    ```
+   This is enough to run the app: PDFs are converted with MarkItDown. For Docling and OCR, see [PDF & OCR engine](#-pdf--ocr-engine). The Docker image includes the full stack.
 
 2. **Build the Frontend PWA:**
    ```bash
@@ -198,6 +209,53 @@ The application will be accessible at `http://localhost:8000`.
 
 ---
 
+## 🔎 PDF & OCR Engine
+
+| Scenario | Engine |
+|---|---|
+| PDF with a text layer | Docling (layout, headings, tables) |
+| Scanned PDF / scanned pages | Docling + Tesseract OCR (`eng`, `tam`, `sin`) |
+| Docling unavailable/failing, or `lite` target | Microsoft MarkItDown (text layer) |
+
+Each conversion result includes an `engine` field (`docling` or `markitdown`), and the web UI surfaces live OCR capability in the navbar alongside per-document engine tags.
+
+**Configuration** (environment variables):
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PDF_ENGINE` | `docling` | `docling` or `markitdown` (fast, text layer only, no OCR) |
+| `OCR_ENABLED` | `true` | Run Tesseract on scanned pages/bitmaps |
+| `OCR_LANGUAGES` | `eng,tam,sin` | Tesseract language codes, in preference order |
+| `OCR_FORCE_FULL_PAGE` | `false` | OCR every page even if it has a text layer (for broken text layers) |
+| `DOCLING_TABLE_STRUCTURE` | `true` | Table-structure model: better tables, more memory and time |
+| `MAX_CONCURRENT_CONVERSIONS` | `1` | Docling conversions running at once (memory bound) |
+
+**Container targets & Render deployment:**
+
+| Target | Build command | Peak RSS | Recommended Host |
+|---|---|---|---|
+| `ocr` *(default)* | `docker build --target ocr -t markitdown-pwa:ocr .` | `~1,261 MB` (cold start `~5.2s`, `1.8–2.4s`/scanned page) | Render **Standard** (`2 GB` RAM, configured in `render.yaml`) or local Docker |
+| `lite` | `docker build --target lite -t markitdown-pwa:lite .` | `~174 MB` (`<0.02s`/text PDF, no OCR) | Render **Free** (`512 MB` RAM — see `$0` off-ramp comments in `render.yaml`) |
+
+CI publishes both `ghcr.io/hananmd/markitdown:latest` (`ocr`) and `ghcr.io/hananmd/markitdown:lite` (`lite`).
+
+**Installing locally without Docker** (Linux/macOS/WSL):
+```bash
+sudo apt-get install tesseract-ocr tesseract-ocr-eng tesseract-ocr-tam tesseract-ocr-sin
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install -r requirements.txt -r requirements-ocr.txt
+```
+On Windows, install Tesseract from the [UB Mannheim build](https://github.com/UB-Mannheim/tesseract/wiki) with the Tamil and Sinhala language data selected, and add it to `PATH`.
+
+**Tests and benchmarks** run inside the image, where the full stack is available:
+```bash
+docker build --target ocr -t markitdown-pwa:ocr .
+docker run --rm markitdown-pwa:ocr python -m pytest backend/tests -p no:cacheprovider
+docker run --rm --memory=2g markitdown-pwa:ocr python -m backend.scripts.benchmark
+```
+
+---
+
 ## 📡 REST API Reference
 
 Interactive Swagger documentation is available at `/api/docs`.
@@ -212,7 +270,10 @@ GET /api/health
   "status": "healthy",
   "app_name": "MarkItDown PWA",
   "version": "1.0.0",
-  "engine": "Microsoft MarkItDown (v0.1.7+)",
+  "engine": "Docling + Tesseract OCR (eng+tam+sin) (Microsoft MarkItDown fallback)",
+  "pdf_engine": "docling",
+  "ocr_enabled": true,
+  "ocr_languages": ["eng", "tam", "sin"],
   "max_file_size_mb": 50,
   "max_batch_files": 20
 }
@@ -240,7 +301,8 @@ curl -X POST "http://localhost:8000/api/convert" \
   "char_count": 1420,
   "line_count": 32,
   "size_bytes": 48120,
-  "duration_ms": 68.4
+  "duration_ms": 68.4,
+  "engine": "docling"
 }
 ```
 
@@ -291,6 +353,7 @@ Automated unit and integration tests are written with `pytest` and `httpx`:
 ```bash
 python -m pytest backend/tests -v
 ```
+Without Docling/Tesseract installed, the OCR tests in `test_ocr.py` are skipped. CI runs the full suite inside the Docker image.
 
 **Test Coverage Highlights:**
 - `test_health_endpoint`: API status and version metadata check
@@ -304,7 +367,10 @@ python -m pytest backend/tests -v
 - `test_sanitize_filename`: Path traversal (`../`) and null byte sanitization
 - `test_validate_pdf_file_valid`: Size and extension verification
 - `test_validate_pdf_file_fake_magic_bytes`: Magic bytes (`%PDF-`) security enforcement
-- `test_converter_service_success`: MarkItDown text extraction and metric calculation
+- `test_converter_service_success`: Text extraction and metric calculation
+- `test_ocr_recognises_scanned_text[english|tamil|sinhala|mixed]`: OCR word recall on image-only PDFs
+- `test_docling_converts_text_pdf` / `test_docling_preserves_tables`: Docling on normal PDFs
+- `test_docling_runtime_failure_falls_back_to_markitdown`: Fallback when Docling fails
 
 ---
 
@@ -312,7 +378,7 @@ python -m pytest backend/tests -v
 
 1. **Magic Bytes Verification:** Uploaded files are inspected for the authentic `%PDF-` binary signature, blocking renamed executables or scripts.
 2. **Path Traversal Protection:** All filenames are sanitized with regex to remove directory traversal sequences (`..`), null bytes, and non-printable characters.
-3. **In-Memory Zero Retention:** Conversions are executed in memory using streams (`io.BytesIO`). No user document is ever written to disk or logged.
+3. **Minimal Retention:** Uploads are handled in memory (`io.BytesIO`) and never stored or logged. One exception: when OCR runs, Docling writes each scanned page region to a temporary PNG for the Tesseract CLI and deletes it immediately afterwards.
 4. **Size and Batch Limits:** Configurable limits (default 50MB per file, 20 files per batch) prevent memory exhaustion.
 5. **CORS Security:** Granular origin whitelist configurable via `CORS_ORIGINS` environment variable.
 6. **Container Hardening:** The production Docker image runs as an unprivileged user (`appuser:1001`).
@@ -321,4 +387,4 @@ python -m pytest backend/tests -v
 
 ## 📄 License
 
-This project is licensed under the MIT License. Powered by [Microsoft MarkItDown](https://github.com/microsoft/markitdown).
+This project is licensed under the MIT License. Powered by [Docling](https://github.com/docling-project/docling), [Tesseract](https://github.com/tesseract-ocr/tesseract) and [Microsoft MarkItDown](https://github.com/microsoft/markitdown).
