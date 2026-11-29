@@ -4,6 +4,7 @@ import logging
 from typing import List, Optional
 from fastapi import APIRouter, UploadFile, File, HTTPException, status, Response
 from fastapi.responses import StreamingResponse, JSONResponse
+from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from ..config import APP_NAME, APP_VERSION, APP_DESCRIPTION, MAX_BATCH_FILES, MAX_FILE_SIZE_MB
@@ -20,6 +21,9 @@ class HealthResponse(BaseModel):
     app_name: str
     version: str
     engine: str
+    pdf_engine: str
+    ocr_enabled: bool
+    ocr_languages: List[str]
     max_file_size_mb: int
     max_batch_files: int
 
@@ -34,6 +38,7 @@ class ConversionResult(BaseModel):
     line_count: int
     size_bytes: int
     duration_ms: float
+    engine: Optional[str] = None
     error: Optional[str] = None
 
 class BatchConversionResponse(BaseModel):
@@ -60,7 +65,10 @@ async def health_check():
         status="healthy",
         app_name=APP_NAME,
         version=APP_VERSION,
-        engine="Microsoft MarkItDown (v0.1.7+)",
+        engine=converter_service.describe_engine(),
+        pdf_engine=converter_service.pdf_engine,
+        ocr_enabled=converter_service.pdf_engine == "docling" and converter_service.ocr_enabled,
+        ocr_languages=converter_service.ocr_languages,
         max_file_size_mb=MAX_FILE_SIZE_MB,
         max_batch_files=MAX_BATCH_FILES,
     )
@@ -153,9 +161,11 @@ async def convert_single_pdf(file: UploadFile = File(...)):
 
     try:
         content = await file.read()
-        res = converter_service.convert_pdf_bytes(
+        # OCR can take seconds per page; keep the event loop (and /api/health) responsive
+        res = await run_in_threadpool(
+            converter_service.convert_pdf_bytes,
             content=content,
-            original_filename=file.filename
+            original_filename=file.filename,
         )
         return ConversionResult(**res)
     except HTTPException:
@@ -186,9 +196,11 @@ async def convert_and_download_pdf(file: UploadFile = File(...)):
 
     try:
         content = await file.read()
-        res = converter_service.convert_pdf_bytes(
+        # OCR can take seconds per page; keep the event loop (and /api/health) responsive
+        res = await run_in_threadpool(
+            converter_service.convert_pdf_bytes,
             content=content,
-            original_filename=file.filename
+            original_filename=file.filename,
         )
         md_filename = res["markdown_filename"]
         md_bytes = res["content"].encode("utf-8")
@@ -241,7 +253,9 @@ async def convert_batch_pdfs(files: List[UploadFile] = File(...)):
 
         try:
             content = await file.read()
-            res = converter_service.convert_pdf_bytes(content=content, original_filename=raw_name)
+            res = await run_in_threadpool(
+                converter_service.convert_pdf_bytes, content=content, original_filename=raw_name
+            )
             results.append(ConversionResult(**res))
             successful_count += 1
         except Exception as e:

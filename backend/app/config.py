@@ -21,6 +21,31 @@ ALLOWED_MIME_TYPES = {
     "text/pdf"
 }
 
+def _env_bool(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value is None or not value.strip():
+        return default
+    return value.strip().lower() in {"1", "true", "yes", "on"}
+
+
+# PDF / OCR engine
+# PDF_ENGINE: "docling" (layout-aware + OCR) or "markitdown" (fast text-layer extraction).
+# If Docling is not installed, PDFs fall back to MarkItDown automatically.
+PDF_ENGINE = os.getenv("PDF_ENGINE", "docling").strip().lower()
+OCR_ENABLED = _env_bool("OCR_ENABLED", True)
+# Tesseract language codes, in preference order: English, Tamil, Sinhala
+OCR_LANGUAGES: List[str] = [
+    lang.strip()
+    for lang in os.getenv("OCR_LANGUAGES", "eng,tam,sin").replace("+", ",").split(",")
+    if lang.strip()
+]
+# OCR every page as an image, ignoring any embedded text layer (slower; for broken text layers)
+OCR_FORCE_FULL_PAGE = _env_bool("OCR_FORCE_FULL_PAGE", False)
+# Docling table-structure model: better tables, more memory and time
+DOCLING_TABLE_STRUCTURE = _env_bool("DOCLING_TABLE_STRUCTURE", True)
+# Max conversions running at once. Docling models are memory-hungry, so keep this low on small instances.
+MAX_CONCURRENT_CONVERSIONS = max(1, int(os.getenv("MAX_CONCURRENT_CONVERSIONS", "1")))
+
 # CORS Configuration
 # On Render, the app serves frontend + API from the same origin, so CORS is only needed
 # for local dev. Setting CORS_ORIGINS="*" via env var on Render keeps things open.
@@ -37,4 +62,4 @@ else:
 # App Metadata
 APP_NAME = "MarkItDown PWA"
 APP_VERSION = "1.0.0"
-APP_DESCRIPTION = "High-performance PDF to Markdown conversion powered by Microsoft MarkItDown"
+APP_DESCRIPTION = "PDF to Markdown conversion with Docling + Tesseract OCR (English, Tamil, Sinhala) and Microsoft MarkItDown fallback"
