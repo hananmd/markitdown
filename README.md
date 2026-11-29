@@ -1,11 +1,14 @@
 # MarkItDown PWA - PDF to Markdown Converter
 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Render-46E3B7.svg?logo=render&logoColor=white)](https://markitdown-klji.onrender.com)
 [![Python](https://img.shields.io/badge/Python-3.12-blue.svg)](https://python.org)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.110+-009688.svg)](https://fastapi.tiangolo.com)
 [![React](https://img.shields.io/badge/React-19-61dafb.svg)](https://react.dev)
 [![Vite](https://img.shields.io/badge/Vite-6+-646CFF.svg)](https://vitejs.dev)
 [![PWA](https://img.shields.io/badge/PWA-Installable-purple.svg)](https://web.dev/progressive-web-apps/)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+> **Live App:** [https://markitdown-klji.onrender.com](https://markitdown-klji.onrender.com) · **Interactive API Docs:** [https://markitdown-klji.onrender.com/api/docs](https://markitdown-klji.onrender.com/api/docs)
 
 A lightweight, installable **Progressive Web Application (PWA)** that converts digital and scanned PDF documents (including **English, Tamil, and Sinhala**) into clean, AI-ready Markdown (`.md`) files using [Docling](https://github.com/docling-project/docling), [Tesseract OCR](https://github.com/tesseract-ocr/tesseract), and Microsoft's [MarkItDown](https://github.com/microsoft/markitdown).
 
@@ -234,7 +237,7 @@ Each conversion result includes an `engine` field (`docling` or `markitdown`), a
 
 | Target | Build command | Peak RSS | Recommended Host |
 |---|---|---|---|
-| `ocr` *(default)* | `docker build --target ocr -t markitdown-pwa:ocr .` | `~1,261 MB` (cold start `~5.2s`, `1.8–2.4s`/scanned page) | Render **Standard** (`2 GB` RAM, configured in `render.yaml`) or local Docker |
+| `ocr` *(default)* | `docker build --target ocr -t markitdown-pwa:ocr .` | `~1,261 MB` (cold start `~5.2s`, `1.8–2.4s`/scanned page) | Render **Standard** (`2 GB` RAM — live at [markitdown-klji.onrender.com](https://markitdown-klji.onrender.com)) or local Docker |
 | `lite` | `docker build --target lite -t markitdown-pwa:lite .` | `~174 MB` (`<0.02s`/text PDF, no OCR) | Render **Free** (`512 MB` RAM — see `$0` off-ramp comments in `render.yaml`) |
 
 CI publishes both `ghcr.io/hananmd/markitdown:latest` (`ocr`) and `ghcr.io/hananmd/markitdown:lite` (`lite`).
