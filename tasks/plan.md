@@ -32,27 +32,27 @@ Task 1 (Feature branch + SPEC/plan commit)
 Detailed acceptance criteria, verification commands, dependencies, and file lists are recorded in `tasks/todo.md`.
 
 ### Phase 1: Branch Setup & Backend OCR Baseline
-- [ ] Task 1: Create feature branch and commit V1 spec & planning docs
-- [ ] Task 2: Land PDF/OCR engine router, configuration, and API metadata
-- [ ] Task 3: Add reproducible scanned multilingual PDF test fixtures
-- [ ] Task 4: Add OCR test suite and memory/latency benchmark script
+- [x] Task 1: Create feature branch and commit V1 spec & planning docs
+- [x] Task 2: Land PDF/OCR engine router, configuration, and API metadata
+- [x] Task 3: Add reproducible scanned multilingual PDF test fixtures
+- [x] Task 4: Add OCR test suite and memory/latency benchmark script
 
 ### Checkpoint 1: Backend & Test Baseline
-- [ ] Host `pytest` passes (`test_converter.py`, `test_api.py`, non-skipped `test_ocr.py`) with clean atomic history
+- [x] Host `pytest` passes (`test_converter.py`, `test_api.py`, non-skipped `test_ocr.py`) with clean atomic history
 
 ### Phase 2: Multi-Target Container, 2 GB Memory Proof & Deployment Config
-- [ ] Task 5: Build 4-stage `Dockerfile` (`lite` + `ocr`) and verify 2 GB memory ceiling
-- [ ] Task 6: Align `render.yaml` (`plan: standard`), `docker-compose.yml`, and dual-target CI/CD
+- [x] Task 5: Build 4-stage `Dockerfile` (`lite` + `ocr`) and verify 2 GB memory ceiling
+- [x] Task 6: Align `render.yaml` (`plan: standard`), `docker-compose.yml`, and dual-target CI/CD
 
 ### Checkpoint 2: Container, Memory & Deployment Verified
-- [ ] Both `lite` and `ocr` Docker images pass container `pytest`; peak RSS under `--memory=2g` is `< 1,800 MB`
+- [x] Both `lite` and `ocr` Docker images pass container `pytest`; peak RSS under `--memory=2g` is `< 1,800 MB` (`1,261 MB` measured)
 
 ### Phase 3: Lightweight Frontend Awareness & Documentation Polish
-- [ ] Task 7: Add read-only engine & OCR awareness to the React PWA
-- [ ] Task 8: Finalize `README.md` and run end-to-end container smoke verification
+- [x] Task 7: Add read-only engine & OCR awareness to the React PWA
+- [x] Task 8: Finalize `README.md` and run end-to-end container smoke verification
 
 ### Checkpoint 3: Complete
-- [ ] All `SPEC.md` success criteria met, working tree clean on `feat/docling-ocr-v1`, ready for review/merge
+- [x] All `SPEC.md` success criteria met, working tree clean on `feat/docling-ocr-v1`, ready for review/merge
 
 ## Parallelization Opportunities
 

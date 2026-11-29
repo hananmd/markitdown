@@ -169,15 +169,15 @@ const engineBadge = healthInfo?.ocr_enabled
 
 ## Success Criteria
 
-- [ ] **Clean Feature Branch History:** Uncommitted changes on `main` are moved onto a feature branch and organized into clean atomic commits (baseline OCR slices followed by hardening slices), leaving `git status` clean.
-- [ ] **Multi-Stage `Dockerfile` (`lite` + `ocr`):**
+- [x] **Clean Feature Branch History:** Uncommitted changes on `main` are moved onto a feature branch and organized into clean atomic commits (baseline OCR slices followed by hardening slices), leaving `git status` clean.
+- [x] **Multi-Stage `Dockerfile` (`lite` + `ocr`):**
   - `docker build --target lite` succeeds without installing PyTorch, Docling, or Tesseract, defaults `PDF_ENGINE=markitdown`, and passes core `pytest` + `/api/health` (`pdf_engine: "markitdown"`, `ocr_enabled: false`).
   - `docker build` (default `ocr` stage) caches heavy OCR/model layers ahead of app code, runs offline (`HF_HUB_OFFLINE=1`), and passes the full `pytest` suite including `eng`, `tam`, `sin`, and `mixed` OCR tests.
-- [ ] **2 GB Memory Headroom Verified:** `docker run --rm --memory=2g markitdown-pwa:ocr python -m backend.scripts.benchmark` completes across all fixtures without OOM, with peak RSS `< 1,800 MB` documented.
-- [ ] **Render Standard + \$0 Off-Ramp Ready:** `render.yaml` is configured for `plan: standard` with explicit OCR environment variables (`PDF_ENGINE=docling`, `OCR_ENABLED=true`, `OCR_LANGUAGES=eng,tam,sin`, `MAX_CONCURRENT_CONVERSIONS=1`) and clear inline comments showing the exact switch back to Render Free (`plan: free` + `ghcr.io/<owner>/<repo>:lite` image or `lite` stage).
-- [ ] **CI/CD & Compose Aligned:** `.github/workflows/ci-cd.yml` builds and tests both `lite` and `ocr` images and publishes `:lite` alongside `:latest` to GHCR; `docker-compose.yml` uses `start_period: 30s` and passes through PDF/OCR environment variables.
-- [ ] **Docs & PDF-Only Accuracy:** `README.md`, `converter.py`, and `config.py` accurately describe PDF-only uploads in V1 (Docling primary + MarkItDown fallback/lite), removing misleading claims that non-PDF uploads are currently accepted.
-- [ ] **Frontend Engine & OCR Awareness:**
+- [x] **2 GB Memory Headroom Verified:** `docker run --rm --memory=2g markitdown-pwa:ocr python -m backend.scripts.benchmark` completes across all fixtures without OOM, with peak RSS `< 1,800 MB` documented (`1,261 MB` measured).
+- [x] **Render Standard + \$0 Off-Ramp Ready:** `render.yaml` is configured for `plan: standard` with explicit OCR environment variables (`PDF_ENGINE=docling`, `OCR_ENABLED=true`, `OCR_LANGUAGES=eng,tam,sin`, `MAX_CONCURRENT_CONVERSIONS=1`) and clear inline comments showing the exact switch back to Render Free (`plan: free` + `ghcr.io/hananmd/markitdown:lite` image or `lite` stage).
+- [x] **CI/CD & Compose Aligned:** `.github/workflows/ci-cd.yml` builds and tests both `lite` and `ocr` images and publishes `:lite` alongside `:latest` to GHCR; `docker-compose.yml` uses `start_period: 30s` and passes through PDF/OCR environment variables.
+- [x] **Docs & PDF-Only Accuracy:** `README.md`, `converter.py`, and `config.py` accurately describe PDF-only uploads in V1 (Docling primary + MarkItDown fallback/lite), removing misleading claims that non-PDF uploads are currently accepted.
+- [x] **Frontend Engine & OCR Awareness:**
   - `Navbar` displays the live engine/OCR mode when connected (`Docling + OCR` vs `Docling` vs `MarkItDown`).
   - `MarkdownPreview` (and/or `FileList`) shows the `engine` that converted each completed document, displays an OCR-aware waiting message when `ocr_enabled` is true, and shows a clear explanation when a converted PDF yields `0` words (distinguishing OCR-disabled `lite` servers from unreadable scans).
   - `npm --prefix frontend run lint` and `npm --prefix frontend run build` succeed with zero errors/warnings, and `backend/app/static` is up to date.
