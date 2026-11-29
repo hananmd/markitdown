@@ -8,7 +8,7 @@ import { HelpModal } from './components/HelpModal';
 import { StudyPrompts } from './components/StudyPrompts';
 import { usePwaInstall } from './hooks/usePwaInstall';
 import { useNetworkStatus } from './hooks/useNetworkStatus';
-import type { ConvertedDocument } from './types';
+import type { ConvertedDocument, HealthInfo } from './types';
 import {
   getHealthInfo,
   convertSinglePdf,
@@ -22,6 +22,7 @@ export function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [isBatchConverting, setIsBatchConverting] = useState(false);
   const [apiConnected, setApiConnected] = useState(false);
+  const [healthInfo, setHealthInfo] = useState<HealthInfo | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -33,8 +34,11 @@ export function App() {
     let isMounted = true;
     const checkConnection = async () => {
       try {
-        await getHealthInfo();
-        if (isMounted) setApiConnected(true);
+        const info = await getHealthInfo();
+        if (isMounted) {
+          setHealthInfo(info);
+          setApiConnected(true);
+        }
       } catch {
         if (isMounted) setApiConnected(false);
       }
@@ -93,6 +97,7 @@ export function App() {
                 charCount: result.char_count,
                 lineCount: result.line_count,
                 durationMs: result.duration_ms,
+                engine: result.engine,
               }
             : d
         )
@@ -223,6 +228,7 @@ export function App() {
         onInstall={promptInstall}
         isOnline={isOnline}
         apiConnected={apiConnected}
+        healthInfo={healthInfo}
         onOpenHelp={() => setIsHelpOpen(true)}
       />
 
@@ -284,7 +290,11 @@ export function App() {
               />
             </div>
             <div className="lg:col-span-7 w-full h-[600px]">
-              <MarkdownPreview document={selectedDocument} onDownload={handleDownloadSingle} />
+              <MarkdownPreview
+                document={selectedDocument}
+                ocrEnabled={Boolean(healthInfo?.ocr_enabled)}
+                onDownload={handleDownloadSingle}
+              />
             </div>
           </section>
         )}
@@ -300,8 +310,8 @@ export function App() {
       <footer className="border-t border-line">
         <div className="max-w-6xl mx-auto px-5 sm:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[13px] text-ink-faint">
           <p>
-            <span className="font-serif text-ink">MarkItDown</span> · built on Microsoft MarkItDown
-            and FastAPI
+            <span className="font-serif text-ink">MarkItDown</span> · built on Docling, Tesseract
+            {' '}OCR &amp; Microsoft MarkItDown
           </p>
           <button onClick={() => setIsHelpOpen(true)} className="hover:text-ink transition-colors">
             About &amp; install

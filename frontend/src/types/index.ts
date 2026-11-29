@@ -1,4 +1,5 @@
 export type FileStatus = 'pending' | 'converting' | 'completed' | 'error';
+export type PdfEngine = 'docling' | 'markitdown';
 
 export interface ConvertedDocument {
   id: string;
@@ -14,6 +15,7 @@ export interface ConvertedDocument {
   charCount?: number;
   lineCount?: number;
   durationMs?: number;
+  engine?: PdfEngine;
   error?: string;
 }
 
@@ -28,6 +30,7 @@ export interface BackendConversionResponse {
   line_count: number;
   size_bytes: number;
   duration_ms: number;
+  engine?: PdfEngine;
   error?: string;
 }
 
@@ -44,6 +47,9 @@ export interface HealthInfo {
   app_name: string;
   version: string;
   engine: string;
+  pdf_engine?: PdfEngine;
+  ocr_enabled?: boolean;
+  ocr_languages?: string[];
   max_file_size_mb: number;
   max_batch_files: number;
 }

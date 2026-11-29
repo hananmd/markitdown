@@ -7,6 +7,7 @@ import { estimateTokens } from '../data/studyPrompts';
 
 interface MarkdownPreviewProps {
   document: ConvertedDocument | null;
+  ocrEnabled?: boolean;
   onDownload: (doc: ConvertedDocument) => void;
 }
 
@@ -35,6 +36,7 @@ const VIEW_MODES: { id: ViewMode; label: string; desktopOnly?: boolean }[] = [
 
 export const MarkdownPreview = ({
   document,
+  ocrEnabled = false,
   onDownload,
 }: MarkdownPreviewProps) => {
   const [viewMode, setViewMode] = useState<ViewMode>('preview');
@@ -78,7 +80,11 @@ export const MarkdownPreview = ({
       <EmptyState
         spinner
         title={`Converting ${document.name}`}
-        body="Extracting headings, paragraphs, lists and tables…"
+        body={
+          ocrEnabled
+            ? 'Running layout analysis & OCR (English, Tamil, Sinhala) — scanned pages may take several seconds…'
+            : 'Extracting headings, paragraphs, lists and tables…'
+        }
       />
     );
   }
@@ -102,12 +108,22 @@ export const MarkdownPreview = ({
     );
   }
 
+  const engineLabel =
+    document.engine === 'docling'
+      ? 'Docling'
+      : document.engine === 'markitdown'
+      ? 'MarkItDown'
+      : null;
+
   const stats = [
     `${document.wordCount?.toLocaleString() || 0} words`,
     `≈ ${estimateTokens(markdown || '').toLocaleString()} tokens`,
     `${document.lineCount || 0} lines`,
     `${document.durationMs || 0} ms`,
+    ...(engineLabel ? [engineLabel] : []),
   ];
+
+  const isEmptyOutput = !(markdown || '').trim() || (document.wordCount ?? 0) === 0;
 
   return (
     <div className="flex flex-col h-full rounded-xl border border-line bg-surface overflow-hidden">
@@ -160,29 +176,44 @@ export const MarkdownPreview = ({
 
       {/* Content */}
       <div className="flex-1 overflow-y-auto">
-        {viewMode === 'preview' && (
-          <div
-            className="markdown-body max-w-[68ch] mx-auto px-5 sm:px-8 py-8"
-            dangerouslySetInnerHTML={{ __html: renderedHtml }}
-          />
-        )}
-
-        {viewMode === 'raw' && (
-          <pre className="px-5 sm:px-8 py-6 font-mono text-[12.5px] leading-relaxed text-ink-soft whitespace-pre-wrap select-text">
-            {markdown}
-          </pre>
-        )}
-
-        {viewMode === 'split' && (
-          <div className="grid grid-cols-2 h-full divide-x divide-line">
-            <pre className="h-full overflow-y-auto px-5 py-6 font-mono text-[12px] leading-relaxed text-ink-soft whitespace-pre-wrap select-text">
-              {markdown}
-            </pre>
-            <div
-              className="markdown-body h-full overflow-y-auto px-6 py-6"
-              dangerouslySetInnerHTML={{ __html: renderedHtml }}
-            />
+        {isEmptyOutput ? (
+          <div className="h-full min-h-[360px] flex flex-col items-center justify-center p-8 text-center">
+            <h3 className="font-serif text-lg text-ink">
+              {ocrEnabled ? 'No readable text detected' : 'No selectable text found'}
+            </h3>
+            <p className="mt-2 text-sm text-ink-faint max-w-md">
+              {ocrEnabled
+                ? 'Layout analysis and OCR completed, but no readable text was detected in this PDF.'
+                : 'This PDF appears to be a scanned image without an embedded text layer, and OCR is disabled on this server instance (MarkItDown text-only mode).'}
+            </p>
           </div>
+        ) : (
+          <>
+            {viewMode === 'preview' && (
+              <div
+                className="markdown-body max-w-[68ch] mx-auto px-5 sm:px-8 py-8"
+                dangerouslySetInnerHTML={{ __html: renderedHtml }}
+              />
+            )}
+
+            {viewMode === 'raw' && (
+              <pre className="px-5 sm:px-8 py-6 font-mono text-[12.5px] leading-relaxed text-ink-soft whitespace-pre-wrap select-text">
+                {markdown}
+              </pre>
+            )}
+
+            {viewMode === 'split' && (
+              <div className="grid grid-cols-2 h-full divide-x divide-line">
+                <pre className="h-full overflow-y-auto px-5 py-6 font-mono text-[12px] leading-relaxed text-ink-soft whitespace-pre-wrap select-text">
+                  {markdown}
+                </pre>
+                <div
+                  className="markdown-body h-full overflow-y-auto px-6 py-6"
+                  dangerouslySetInnerHTML={{ __html: renderedHtml }}
+                />
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
