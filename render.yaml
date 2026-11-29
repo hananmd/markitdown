@@ -2,7 +2,17 @@ services:
   - type: web
     name: markitdown-pwa
     runtime: docker
-    plan: free
+    # Render Standard (1 CPU, 2 GB RAM, $25/mo covered by $50 credit) builds and runs
+    # the default 'ocr' Dockerfile stage (Docling + Tesseract peak RSS ~1.26 GB).
+    #
+    # $0 Render Free off-ramp (512 MB RAM, MarkItDown peak RSS ~174 MB):
+    #   plan: free
+    #   runtime: image
+    #   image:
+    #     url: ghcr.io/hananmd/markitdown:lite
+    #   (and change PDF_ENGINE to "markitdown" and OCR_ENABLED to "false" below;
+    #    ensure the GHCR package visibility is public or add a Render registry credential)
+    plan: standard
     # Render auto-sets PORT; our Docker CMD uses ${PORT:-8000}
     healthCheckPath: /api/health
     envVars:
@@ -12,3 +22,15 @@ services:
         value: "50"
       - key: MAX_BATCH_FILES
         value: "20"
+      - key: PDF_ENGINE
+        value: "docling"
+      - key: OCR_ENABLED
+        value: "true"
+      - key: OCR_LANGUAGES
+        value: "eng,tam,sin"
+      - key: OCR_FORCE_FULL_PAGE
+        value: "false"
+      - key: DOCLING_TABLE_STRUCTURE
+        value: "true"
+      - key: MAX_CONCURRENT_CONVERSIONS
+        value: "1"
