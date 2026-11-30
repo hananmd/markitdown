@@ -12,3 +12,9 @@ __pycache__
 env/
 backend/app/static/*
 !backend/app/static/.gitkeep
+.github
+README.md
+SPEC.md
+docker-compose.yml
+render.yaml
+tasks
